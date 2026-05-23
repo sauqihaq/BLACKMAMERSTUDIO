@@ -615,9 +615,10 @@ async function fetchUrlInfo(url){
     const r=await fetch(`${S.serverUrl}/api/info?url=${encodeURIComponent(url)}`);
     const d=await r.json();
     if(d.error){prev.classList.remove('show');return;}
-    const dur=d.duration?`${Math.floor(d.duration/60)}:${String(d.duration%60).padStart(2,'0')}`:'';
+    const dur=d.duration?`${Math.floor(d.duration/60)}:${String(d.duration%60).padStart(2,'0')}`:''
     prev.innerHTML=`
-      ${d.thumbnail?`<img class="up-thumb" src="${esc(d.thumbnail)}" onerror="this.style.display='none'">`:''}
+      ${d.thumbnail?`<img class="up-thumb" src="${esc(d.thumbnail)}" onerror="this.style.display='none'">`:''
+      }
       <div style="flex:1;min-width:0">
         <div class="up-title">${esc(d.title)}</div>
         <div class="up-meta">${esc(d.uploader||'')}${dur?' · '+dur:''}</div>
