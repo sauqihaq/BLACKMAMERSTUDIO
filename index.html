@@ -1,0 +1,929 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>BlackMamer Studio</title>
+<link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@300;400;500;600;700&family=Outfit:wght@200;300;400;500;600;700&family=JetBrains+Mono:wght@300;400;500&display=swap" rel="stylesheet">
+<style>
+:root {
+  --bg:#06070A;--bg2:#0A0C12;--bg3:#0F1118;--bg4:#141820;--bg5:#1A1F2E;
+  --border:rgba(255,255,255,0.06);--border2:rgba(255,255,255,0.1);
+  --gold:#D4A843;--gold2:#F0CC72;--gold3:#B8882A;
+  --rose:#C8697A;--rose2:#E88A9A;--rose3:#A04558;
+  --platinum:#C8D0DC;--text:#EEF0F8;--text2:#8A90A8;--text3:#525870;
+  --cyan:#48C9B0;--cyan2:#2AA896;--green:#52C878;--red:#E05858;--orange:#E09050;
+  --r:14px;--r2:20px;
+}
+*{margin:0;padding:0;box-sizing:border-box}
+html{scroll-behavior:smooth}
+body{font-family:'Outfit',sans-serif;background:var(--bg);color:var(--text);min-height:100vh;overflow-x:hidden}
+#bg-canvas{position:fixed;inset:0;z-index:0;pointer-events:none}
+body::after{content:'';position:fixed;inset:0;background-image:url("data:image/svg+xml,%3Csvg viewBox='0 0 256 256' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='4' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)' opacity='0.03'/%3E%3C/svg%3E");pointer-events:none;z-index:1;opacity:0.4}
+
+nav{position:sticky;top:0;z-index:200;height:68px;display:flex;align-items:center;justify-content:space-between;padding:0 48px;background:rgba(6,7,10,0.85);backdrop-filter:blur(28px) saturate(180%);border-bottom:1px solid rgba(212,168,67,0.12)}
+nav::after{content:'';position:absolute;bottom:0;left:0;right:0;height:1px;background:linear-gradient(90deg,transparent 0%,rgba(212,168,67,0.4) 30%,rgba(200,105,122,0.4) 70%,transparent 100%)}
+.logo{display:flex;align-items:center;gap:14px;text-decoration:none}
+.logo-diamond{position:relative;width:38px;height:38px}
+.logo-diamond svg{width:38px;height:38px}
+.logo-name{font-family:'Cormorant Garamond',serif;font-size:19px;font-weight:600;letter-spacing:5px;text-transform:uppercase;background:linear-gradient(135deg,var(--gold2) 0%,var(--gold) 40%,var(--rose2) 100%);-webkit-background-clip:text;-webkit-text-fill-color:transparent;background-clip:text}
+.nav-right{display:flex;align-items:center;gap:10px}
+.lang-pill{display:flex;background:var(--bg3);border:1px solid var(--border2);border-radius:100px;padding:3px;gap:2px}
+.lang-btn{padding:4px 12px;border-radius:100px;font-size:11px;font-weight:600;letter-spacing:1px;cursor:pointer;border:none;background:transparent;color:var(--text2);font-family:'Outfit',sans-serif;transition:all .25s}
+.lang-btn.active{background:linear-gradient(135deg,var(--gold3),var(--gold));color:#000}
+.avatar{width:38px;height:38px;border-radius:50%;background:linear-gradient(135deg,var(--gold3),var(--rose3));border:1.5px solid rgba(212,168,67,.35);display:flex;align-items:center;justify-content:center;font-family:'Cormorant Garamond',serif;font-size:16px;font-weight:700;color:var(--gold2);cursor:pointer}
+
+/* Backend status */
+.server-status{display:flex;align-items:center;gap:6px;padding:5px 12px;border-radius:100px;border:1px solid var(--border2);font-size:11px;font-family:'JetBrains Mono',monospace;color:var(--text3);cursor:pointer;transition:all .2s}
+.server-status:hover{border-color:rgba(212,168,67,.3)}
+.srv-dot{width:7px;height:7px;border-radius:50%;background:var(--text3);transition:background .3s}
+.srv-dot.ok{background:var(--green);box-shadow:0 0 6px rgba(82,200,120,.5)}
+.srv-dot.err{background:var(--red)}
+
+main{position:relative;z-index:2;max-width:1340px;margin:0 auto;padding:56px 48px 80px}
+
+.welcome{margin-bottom:48px;animation:slideUp .8s cubic-bezier(.16,1,.3,1) both}
+.welcome-eyebrow{font-family:'JetBrains Mono',monospace;font-size:11px;letter-spacing:3px;color:var(--gold);text-transform:uppercase;margin-bottom:14px;display:flex;align-items:center;gap:10px}
+.welcome-eyebrow::before{content:'';width:28px;height:1px;background:var(--gold);display:block}
+.welcome-title{font-family:'Cormorant Garamond',serif;font-size:64px;font-weight:300;line-height:1;letter-spacing:-1px;color:var(--text);margin-bottom:6px}
+.welcome-title strong{font-weight:700;background:linear-gradient(135deg,var(--gold2) 0%,var(--gold) 45%,var(--rose2) 100%);-webkit-background-clip:text;-webkit-text-fill-color:transparent;background-clip:text}
+.welcome-sub{color:var(--text2);font-size:15px;font-weight:300;letter-spacing:.3px;margin-top:12px}
+
+.stats-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:18px;margin-bottom:52px;animation:slideUp .8s .1s cubic-bezier(.16,1,.3,1) both}
+.stat-card{background:var(--bg2);border:1px solid var(--border);border-radius:var(--r2);padding:26px;position:relative;overflow:hidden;transition:transform .3s,border-color .3s,box-shadow .3s;cursor:default}
+.stat-card:hover{transform:translateY(-4px);border-color:rgba(212,168,67,.2);box-shadow:0 16px 64px rgba(0,0,0,.5)}
+.stat-label{font-size:10px;font-weight:500;letter-spacing:2px;text-transform:uppercase;color:var(--text3);font-family:'JetBrains Mono',monospace;margin-bottom:14px}
+.stat-value{font-family:'Cormorant Garamond',serif;font-size:40px;font-weight:600;line-height:1;color:var(--text);margin-bottom:4px}
+.stat-sub{font-size:12px;color:var(--text3);font-weight:300}
+.stat-icon-wrap{position:absolute;top:22px;right:22px;width:46px;height:46px;border-radius:12px;display:flex;align-items:center;justify-content:center;font-size:20px}
+.si-gold{background:rgba(212,168,67,.1);border:1px solid rgba(212,168,67,.18)}
+.si-rose{background:rgba(200,105,122,.1);border:1px solid rgba(200,105,122,.18)}
+.si-cyan{background:rgba(72,201,176,.1);border:1px solid rgba(72,201,176,.18)}
+.si-plat{background:rgba(200,208,220,.08);border:1px solid rgba(200,208,220,.15)}
+.tag-badge{display:inline-flex;align-items:center;gap:5px;padding:4px 10px;border-radius:100px;font-size:10px;font-weight:600;letter-spacing:.8px;text-transform:uppercase;margin-top:12px}
+.tag-gold{background:rgba(212,168,67,.12);color:var(--gold2);border:1px solid rgba(212,168,67,.2)}
+.tag-green{background:rgba(82,200,120,.12);color:var(--green);border:1px solid rgba(82,200,120,.2)}
+.tag-dim{background:rgba(255,255,255,.05);color:var(--text2);border:1px solid var(--border2)}
+.tag-free{background:rgba(72,201,176,.12);color:var(--cyan);border:1px solid rgba(72,201,176,.25)}
+
+.content-grid{display:grid;grid-template-columns:1fr 400px;gap:32px;animation:slideUp .8s .2s cubic-bezier(.16,1,.3,1) both}
+.sec-head{margin-bottom:24px}
+.sec-title{font-family:'Cormorant Garamond',serif;font-size:30px;font-weight:600;letter-spacing:1px;color:var(--text);margin-bottom:4px}
+.sec-sub{font-size:13px;font-weight:300;color:var(--text2)}
+
+.card{background:var(--bg2);border:1px solid var(--border);border-radius:var(--r2);padding:28px 30px;position:relative;overflow:hidden}
+.card::before{content:'';position:absolute;inset:0;background:radial-gradient(ellipse 50% 30% at 100% 0%,rgba(212,168,67,.04) 0%,transparent 60%),radial-gradient(ellipse 40% 40% at 0% 100%,rgba(200,105,122,.03) 0%,transparent 60%);pointer-events:none}
+
+/* Source tabs */
+.src-tabs{display:flex;gap:0;background:var(--bg3);border:1px solid var(--border2);border-radius:12px;padding:4px;margin-bottom:22px}
+.src-tab{flex:1;padding:10px;border:none;border-radius:9px;background:transparent;color:var(--text2);font-size:12px;font-weight:500;cursor:pointer;transition:all .25s;font-family:'Outfit',sans-serif;display:flex;align-items:center;justify-content:center;gap:7px}
+.src-tab.on{background:var(--bg5);color:var(--text);box-shadow:0 2px 10px rgba(0,0,0,.3)}
+.src-tab .srv-needed{font-size:9px;padding:2px 6px;border-radius:100px;background:rgba(72,201,176,.12);color:var(--cyan);border:1px solid rgba(72,201,176,.2)}
+.src-tab.on .srv-needed.offline{background:rgba(224,88,88,.1);color:var(--red);border-color:rgba(224,88,88,.25)}
+
+.src-panel{display:none}
+.src-panel.show{display:block}
+
+/* URL Preview */
+.url-preview{background:var(--bg3);border:1px solid rgba(72,201,176,.2);border-radius:12px;padding:14px 16px;margin-bottom:16px;display:none}
+.url-preview.show{display:flex;align-items:center;gap:12px}
+.up-thumb{width:52px;height:52px;border-radius:8px;object-fit:cover;flex-shrink:0;background:var(--bg4)}
+.up-title{font-size:13px;font-weight:500;color:var(--text);margin-bottom:3px}
+.up-meta{font-size:11px;color:var(--text3);font-family:'JetBrains Mono',monospace}
+.up-fetching{font-size:12px;color:var(--cyan);display:flex;align-items:center;gap:8px}
+
+.server-warn{background:rgba(224,88,88,.06);border:1px solid rgba(224,88,88,.2);border-radius:12px;padding:12px 16px;margin-bottom:16px;font-size:12px;color:#e88a8a;display:flex;align-items:flex-start;gap:8px;line-height:1.6;display:none}
+.server-warn.show{display:flex}
+
+.field-label{font-size:11px;font-weight:600;letter-spacing:1.5px;text-transform:uppercase;color:var(--text2);margin-bottom:8px;font-family:'JetBrains Mono',monospace}
+.input-group{position:relative;margin-bottom:20px}
+.input-icon{position:absolute;left:15px;top:50%;transform:translateY(-50%);font-size:15px;color:var(--text3);pointer-events:none}
+.field-input{width:100%;background:var(--bg3);border:1px solid var(--border2);border-radius:12px;padding:13px 15px 13px 42px;color:var(--text);font-family:'Outfit',sans-serif;font-size:14px;font-weight:300;outline:none;transition:all .25s}
+.field-input:focus{border-color:rgba(212,168,67,.35);background:var(--bg4);box-shadow:0 0 0 4px rgba(212,168,67,.06)}
+.field-input::placeholder{color:var(--text3)}
+
+.or-line{display:flex;align-items:center;gap:14px;margin:20px 0;color:var(--text3);font-size:11px;letter-spacing:2px;font-family:'JetBrains Mono',monospace}
+.or-line::before,.or-line::after{content:'';flex:1;height:1px;background:linear-gradient(90deg,transparent,var(--border2),transparent)}
+
+.dropzone{border:1.5px dashed rgba(212,168,67,.2);border-radius:14px;padding:36px 20px;text-align:center;cursor:pointer;position:relative;transition:all .25s;margin-bottom:20px;background:rgba(212,168,67,.015)}
+.dropzone:hover,.dropzone.drag-over{border-color:rgba(212,168,67,.5);background:rgba(212,168,67,.04)}
+.dropzone input[type="file"]{position:absolute;inset:0;opacity:0;cursor:pointer;width:100%;height:100%}
+.dz-icon{width:52px;height:52px;border-radius:50%;background:linear-gradient(135deg,rgba(212,168,67,.15),rgba(200,105,122,.1));border:1px solid rgba(212,168,67,.2);display:flex;align-items:center;justify-content:center;font-size:22px;margin:0 auto 14px;transition:transform .25s}
+.dropzone:hover .dz-icon{transform:scale(1.08)}
+.dz-title{font-size:14px;font-weight:500;color:var(--text);margin-bottom:4px}
+.dz-sub{font-size:12px;color:var(--text3);font-weight:300}
+
+.file-preview{display:none;align-items:center;gap:14px;background:var(--bg3);border:1px solid rgba(212,168,67,.2);border-radius:12px;padding:14px 16px;margin-bottom:14px}
+.file-preview.show{display:flex}
+.fp-icon{font-size:26px;flex-shrink:0}
+.fp-name{font-size:13px;font-weight:500;color:var(--text);word-break:break-all}
+.fp-size{font-size:11px;color:var(--text3);font-family:'JetBrains Mono',monospace}
+.fp-del{margin-left:auto;background:none;border:none;color:var(--text3);cursor:pointer;font-size:18px;transition:color .2s;flex-shrink:0}
+.fp-del:hover{color:var(--red)}
+
+/* FORMAT — Radio style (single select) */
+.field-label-row{display:flex;align-items:center;justify-content:space-between;margin-bottom:10px}
+.fmt-row{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:22px}
+.fmt-chip{padding:7px 18px;border-radius:100px;background:var(--bg3);border:1.5px solid var(--border2);color:var(--text2);font-size:11px;font-weight:600;letter-spacing:1px;text-transform:uppercase;font-family:'JetBrains Mono',monospace;cursor:pointer;transition:all .25s;user-select:none;position:relative}
+.fmt-chip:hover{border-color:rgba(212,168,67,.3);color:var(--gold)}
+.fmt-chip.on{background:linear-gradient(135deg,rgba(212,168,67,.18),rgba(200,105,122,.12));border-color:rgba(212,168,67,.5);color:var(--gold2);box-shadow:0 2px 12px rgba(212,168,67,.12)}
+.fmt-chip.on::before{content:'✓ ';font-size:10px}
+.fmt-hint{font-size:10px;color:var(--text3);font-family:'JetBrains Mono',monospace;font-weight:400;text-transform:none;letter-spacing:0}
+
+.adv-toggle{display:flex;justify-content:space-between;align-items:center;padding:13px 18px;background:var(--bg3);border:1px solid var(--border2);border-radius:12px;cursor:pointer;transition:all .25s;user-select:none;margin-bottom:2px}
+.adv-toggle:hover{border-color:rgba(212,168,67,.25)}
+.adv-toggle-text{font-size:12px;color:var(--text2);display:flex;align-items:center;gap:8px;font-family:'JetBrains Mono',monospace}
+.adv-chevron{font-size:12px;color:var(--text3);transition:transform .3s}
+.adv-chevron.open{transform:rotate(180deg)}
+.adv-panel{max-height:0;overflow:hidden;transition:max-height .4s cubic-bezier(.16,1,.3,1)}
+.adv-panel.open{max-height:500px}
+.adv-inner{background:var(--bg3);border:1px solid var(--border2);border-top:none;border-radius:0 0 12px 12px;padding:22px 18px;margin-bottom:20px}
+.presets{display:flex;gap:7px;flex-wrap:wrap;margin-bottom:22px}
+.preset{padding:6px 14px;border-radius:100px;background:var(--bg4);border:1px solid var(--border2);color:var(--text2);font-size:11px;cursor:pointer;transition:all .25s;font-family:'JetBrains Mono',monospace;display:flex;align-items:center;gap:5px}
+.preset:hover{border-color:rgba(72,201,176,.3);color:var(--cyan)}
+.preset.on{background:rgba(72,201,176,.1);border-color:rgba(72,201,176,.35);color:var(--cyan)}
+.preset-spd{font-size:10px;opacity:.6}
+.preset-quick{padding:8px 10px;border-radius:8px;background:var(--bg3);border:1px solid var(--border2);color:var(--text2);font-size:10px;cursor:pointer;font-family:'JetBrains Mono',monospace;transition:all .2s;white-space:nowrap}
+.preset-quick:hover{border-color:rgba(212,168,67,.4);color:var(--gold)}
+.slider-row{margin-bottom:18px}
+.slider-hd{display:flex;justify-content:space-between;margin-bottom:8px}
+.slider-lbl{font-size:13px;font-weight:400;color:var(--text)}
+.slider-val{font-size:12px;font-family:'JetBrains Mono',monospace;color:var(--gold);font-weight:500}
+input[type="range"]{width:100%;height:3px;-webkit-appearance:none;background:var(--bg5);border-radius:2px;outline:none;cursor:pointer}
+input[type="range"]::-webkit-slider-thumb{-webkit-appearance:none;width:20px;height:20px;border-radius:50%;background:linear-gradient(135deg,var(--gold2),var(--gold));cursor:pointer;border:3px solid var(--bg);box-shadow:0 2px 8px rgba(212,168,67,.3);transition:box-shadow .2s,transform .2s}
+input[type="range"]::-webkit-slider-thumb:hover{box-shadow:0 2px 16px rgba(212,168,67,.5);transform:scale(1.15)}
+.adv-tip{border-top:1px solid var(--border);padding-top:14px;margin-top:4px;font-size:12px;color:var(--text3);line-height:1.6}
+.adv-tip span{color:var(--gold);font-weight:500}
+
+.cvt-btn{width:100%;margin-top:22px;padding:17px;background:linear-gradient(135deg,var(--gold3) 0%,var(--gold) 50%,var(--rose) 100%);background-size:200% 200%;animation:gradShift 4s ease infinite;border:none;border-radius:14px;color:#000;font-family:'Cormorant Garamond',serif;font-size:18px;font-weight:700;letter-spacing:3px;text-transform:uppercase;cursor:pointer;position:relative;overflow:hidden;transition:transform .25s,box-shadow .25s}
+.cvt-btn::before{content:'';position:absolute;inset:0;background:linear-gradient(180deg,rgba(255,255,255,.15) 0%,transparent 50%);pointer-events:none}
+.cvt-btn:hover{transform:translateY(-2px);box-shadow:0 12px 48px rgba(212,168,67,.4),0 4px 16px rgba(200,105,122,.2)}
+.cvt-btn:active{transform:translateY(0)}
+.cvt-btn:disabled{opacity:.5;cursor:not-allowed;transform:none!important;animation:none}
+@keyframes gradShift{0%{background-position:0% 50%}50%{background-position:100% 50%}100%{background-position:0% 50%}}
+
+.progress-wrap{margin-top:18px;display:none}
+.progress-wrap.show{display:block}
+.progress-track{width:100%;height:3px;background:var(--bg5);border-radius:2px;overflow:hidden;margin-bottom:10px}
+.progress-fill{height:100%;border-radius:2px;background:linear-gradient(90deg,var(--gold),var(--rose),var(--cyan));background-size:200%;animation:progSlide 1.5s linear infinite;width:0%;transition:width .5s ease}
+@keyframes progSlide{0%{background-position:0%}100%{background-position:200%}}
+.progress-label{text-align:center;font-size:11px;font-family:'JetBrains Mono',monospace;color:var(--text3)}
+
+.right-stack{display:flex;flex-direction:column;gap:24px}
+.creator-link{display:inline-flex;align-items:center;gap:7px;color:var(--gold);font-size:13px;font-weight:400;text-decoration:none;margin-bottom:20px;transition:color .2s;border-bottom:1px solid rgba(212,168,67,.2);padding-bottom:3px}
+.creator-link:hover{color:var(--gold2)}
+.tabs{display:flex;gap:4px;background:var(--bg3);border:1px solid var(--border2);border-radius:12px;padding:4px;margin-bottom:22px}
+.tab{flex:1;padding:9px;border:none;border-radius:9px;background:transparent;color:var(--text2);font-size:12px;font-weight:500;cursor:pointer;transition:all .25s;font-family:'Outfit',sans-serif;display:flex;align-items:center;justify-content:center;gap:6px}
+.tab.on{background:var(--bg5);color:var(--text);box-shadow:0 2px 10px rgba(0,0,0,.3)}
+.howto-box{background:rgba(72,201,176,.04);border:1px solid rgba(72,201,176,.14);border-radius:12px;padding:16px;margin-bottom:20px}
+.howto-title{font-size:12px;font-weight:600;color:var(--cyan);letter-spacing:.5px;margin-bottom:12px;display:flex;align-items:center;gap:6px}
+.howto-steps{list-style:none;counter-reset:sc}
+.howto-steps li{counter-increment:sc;font-size:12px;color:var(--text2);padding:5px 0 5px 30px;position:relative;line-height:1.5;font-weight:300}
+.howto-steps li::before{content:counter(sc);position:absolute;left:0;top:5px;width:19px;height:19px;background:var(--bg5);border:1px solid rgba(72,201,176,.25);border-radius:50%;font-size:10px;font-family:'JetBrains Mono',monospace;color:var(--cyan);display:flex;align-items:center;justify-content:center;font-weight:600}
+.chk-row{display:flex;gap:10px;align-items:flex-start;margin-bottom:16px}
+.chk-row input{accent-color:var(--gold);margin-top:2px}
+.chk-text{font-size:11px;color:var(--text3);font-weight:300;line-height:1.5}
+.save-btn{width:100%;padding:14px;background:linear-gradient(135deg,rgba(212,168,67,.18),rgba(200,105,122,.12));border:1px solid rgba(212,168,67,.3);border-radius:12px;color:var(--gold2);font-family:'Cormorant Garamond',serif;font-size:17px;font-weight:700;letter-spacing:3px;text-transform:uppercase;cursor:pointer;transition:all .3s;margin-top:6px}
+.save-btn:hover{background:linear-gradient(135deg,rgba(212,168,67,.28),rgba(200,105,122,.2));box-shadow:0 6px 28px rgba(212,168,67,.15);transform:translateY(-1px)}
+
+/* Server config card */
+.server-card{background:rgba(72,201,176,.04);border:1px solid rgba(72,201,176,.14);border-radius:14px;padding:18px 20px;margin-bottom:20px}
+.server-card-title{font-size:12px;font-weight:600;color:var(--cyan);letter-spacing:.5px;margin-bottom:10px;display:flex;align-items:center;gap:7px}
+.server-url-row{display:flex;gap:8px;align-items:center}
+.server-url-row .field-input{margin-bottom:0;font-size:12px;padding:10px 12px;flex:1}
+.server-url-row button{padding:10px 14px;border-radius:10px;background:rgba(72,201,176,.12);border:1px solid rgba(72,201,176,.25);color:var(--cyan);font-size:11px;cursor:pointer;white-space:nowrap;font-family:'JetBrains Mono',monospace;transition:all .2s}
+.server-url-row button:hover{background:rgba(72,201,176,.2)}
+
+.history-section{margin-top:56px;animation:slideUp .8s .3s cubic-bezier(.16,1,.3,1) both}
+.history-card{background:var(--bg2);border:1px solid var(--border);border-radius:18px;padding:24px 28px;margin-bottom:18px;transition:all .3s;position:relative;overflow:hidden}
+.history-card::before{content:'';position:absolute;left:0;top:0;bottom:0;width:3px;background:linear-gradient(180deg,var(--gold),var(--rose));opacity:0;transition:opacity .3s}
+.history-card:hover{border-color:rgba(212,168,67,.15);transform:translateX(4px);box-shadow:-4px 0 32px rgba(212,168,67,.05),0 8px 40px rgba(0,0,0,.3)}
+.history-card:hover::before{opacity:1}
+.hc-badges{display:flex;gap:7px;flex-wrap:wrap;margin-bottom:12px}
+.badge{padding:3px 10px;border-radius:100px;font-size:10px;font-weight:700;letter-spacing:.8px;text-transform:uppercase;font-family:'JetBrains Mono',monospace}
+.bdg-ok{background:rgba(82,200,120,.12);color:var(--green);border:1px solid rgba(82,200,120,.25)}
+.bdg-live{background:rgba(72,201,176,.1);color:var(--cyan);border:1px solid rgba(72,201,176,.2)}
+.bdg-src{background:rgba(255,255,255,.06);color:var(--text2);border:1px solid var(--border2)}
+.hc-title{font-size:16px;font-weight:500;color:var(--text);margin-bottom:6px}
+.hc-meta{display:flex;gap:16px;flex-wrap:wrap;margin-bottom:12px}
+.hc-meta-item{font-family:'JetBrains Mono',monospace;font-size:11px;color:var(--text3);display:flex;align-items:center;gap:4px}
+.hc-meta-item span{color:var(--gold);font-weight:500}
+.ingame-badge{display:inline-flex;align-items:center;gap:6px;background:var(--bg3);border:1px solid var(--border2);border-radius:8px;padding:5px 12px;font-size:12px;font-family:'JetBrains Mono',monospace;color:var(--text);margin-bottom:12px}
+.ingame-badge strong{color:var(--cyan)}
+.dl-actions{display:flex;gap:8px;flex-wrap:wrap}
+.dl-btn{display:flex;align-items:center;gap:6px;padding:7px 14px;border-radius:100px;background:var(--bg3);border:1px solid var(--border2);color:var(--text2);font-size:11px;font-family:'JetBrains Mono',monospace;cursor:pointer;transition:all .25s;text-decoration:none;font-weight:500;letter-spacing:.5px}
+.dl-btn:hover{border-color:rgba(212,168,67,.3);color:var(--gold)}
+.dl-btn.primary{background:rgba(72,201,176,.08);border-color:rgba(72,201,176,.22);color:var(--cyan)}
+.dl-btn.primary:hover{background:rgba(72,201,176,.14)}
+.del-btn{position:absolute;top:18px;right:18px;background:none;border:none;color:var(--text3);cursor:pointer;font-size:16px;transition:color .2s;padding:4px}
+.del-btn:hover{color:var(--red)}
+.empty-state{text-align:center;padding:64px 20px;border:1.5px dashed rgba(212,168,67,.12);border-radius:20px;background:rgba(212,168,67,.015)}
+.empty-icon{font-size:52px;margin-bottom:18px;opacity:.35;display:block}
+.empty-title{font-family:'Cormorant Garamond',serif;font-size:24px;font-weight:300;color:var(--text2);margin-bottom:8px}
+.empty-sub{font-size:13px;color:var(--text3);font-weight:300}
+
+.toast{position:fixed;bottom:36px;right:36px;z-index:999;padding:14px 20px;background:var(--bg3);border-radius:14px;font-size:13px;color:var(--text);font-weight:300;max-width:340px;display:flex;align-items:center;gap:10px;box-shadow:0 16px 64px rgba(0,0,0,.7);transform:translateY(120px);opacity:0;transition:all .45s cubic-bezier(.34,1.56,.64,1)}
+.toast.show{transform:translateY(0);opacity:1}
+.toast.ok{border:1px solid rgba(82,200,120,.3)}
+.toast.err{border:1px solid rgba(224,88,88,.3)}
+.toast.info{border:1px solid rgba(212,168,67,.3)}
+
+@keyframes slideUp{from{opacity:0;transform:translateY(28px)}to{opacity:1;transform:translateY(0)}}
+</style>
+</head>
+<body>
+<canvas id="bg-canvas"></canvas>
+
+<nav>
+  <div class="logo">
+    <div class="logo-diamond">
+      <svg viewBox="0 0 38 38" fill="none" xmlns="http://www.w3.org/2000/svg">
+        <defs><linearGradient id="dg" x1="0" y1="0" x2="38" y2="38" gradientUnits="userSpaceOnUse"><stop offset="0%" stop-color="#F0CC72"/><stop offset="50%" stop-color="#D4A843"/><stop offset="100%" stop-color="#C8697A"/></linearGradient></defs>
+        <polygon points="19,2 36,12 36,26 19,36 2,26 2,12" stroke="url(#dg)" stroke-width="1.5" fill="rgba(212,168,67,0.08)"/>
+        <polygon points="19,8 30,14.5 30,23.5 19,30 8,23.5 8,14.5" stroke="url(#dg)" stroke-width="0.8" fill="rgba(212,168,67,0.04)" opacity="0.6"/>
+        <circle cx="19" cy="19" r="3" fill="url(#dg)"/>
+      </svg>
+    </div>
+    <div class="logo-name">BlackMamer Studio</div>
+  </div>
+  <div class="nav-right">
+    <div class="server-status" id="srv-status" onclick="checkServer()" title="Click to recheck server">
+      <div class="srv-dot" id="srv-dot"></div>
+      <span id="srv-label">Checking…</span>
+    </div>
+    <div class="lang-pill">
+      <button class="lang-btn" id="btn-id" onclick="setLang('ID')">ID</button>
+      <button class="lang-btn active" id="btn-en" onclick="setLang('EN')">EN</button>
+    </div>
+    <div class="avatar">M</div>
+  </div>
+</nav>
+
+<main>
+  <div class="welcome">
+    <div class="welcome-eyebrow">Audio Conversion Suite</div>
+    <div class="welcome-title">Welcome, <strong>BlackMamer</strong></div>
+    <div class="welcome-sub">Convert and download audio for Roblox — fully free, no limits</div>
+  </div>
+
+  <div class="stats-grid">
+    <div class="stat-card">
+      <div class="stat-label">Discord Account</div>
+      <div class="stat-value" style="font-family:'Outfit',sans-serif;font-size:22px;font-weight:600;margin-top:4px;">blackmamer</div>
+      <div class="tag-badge tag-green">✓ Linked</div>
+      <div class="stat-icon-wrap si-gold">👤</div>
+    </div>
+    <div class="stat-card">
+      <div class="stat-label">Roblox Account</div>
+      <div class="stat-value" id="rbx-status" style="font-family:'Outfit',sans-serif;font-size:18px;font-weight:400;color:var(--text2);margin-top:4px;">Not linked</div>
+      <div class="tag-badge tag-dim" id="rbx-badge">Connect below</div>
+      <div class="stat-icon-wrap si-rose">🎵</div>
+    </div>
+    <div class="stat-card">
+      <div class="stat-label">Total Conversions</div>
+      <div class="stat-value" id="stat-total">0</div>
+      <div class="stat-sub" id="stat-monthly">0 this month</div>
+      <div class="stat-icon-wrap si-cyan">📈</div>
+    </div>
+    <div class="stat-card">
+      <div class="stat-label">Current Plan</div>
+      <div class="stat-value" style="font-size:28px;">Free</div>
+      <div class="stat-sub">Unlimited · Forever</div>
+      <div class="stat-icon-wrap si-plat">♾</div>
+      <div class="tag-badge tag-free">∞ No Limits</div>
+    </div>
+  </div>
+
+  <div class="content-grid">
+    <div>
+      <div class="sec-head">
+        <div class="sec-title">Convert Audio</div>
+        <div class="sec-sub">Convert & download instantly — file auto-downloads after processing</div>
+      </div>
+      <div class="card">
+
+        <!-- Source tabs -->
+        <div class="src-tabs">
+          <button class="src-tab on" id="tab-file" onclick="switchSrc('file')">📁 Upload File</button>
+          <button class="src-tab" id="tab-url" onclick="switchSrc('url')">
+            🔗 YouTube / SoundCloud
+            <span class="srv-needed" id="srv-badge-tab">Server</span>
+          </button>
+        </div>
+
+        <!-- FILE panel -->
+        <div class="src-panel show" id="panel-file">
+          <div class="file-preview" id="fp">
+            <span class="fp-icon">🎵</span>
+            <div style="flex:1;min-width:0">
+              <div class="fp-name" id="fp-name"></div>
+              <div class="fp-size" id="fp-size"></div>
+            </div>
+            <button class="fp-del" onclick="clearFile()">✕</button>
+          </div>
+          <div class="dropzone" id="dz" ondragover="dzOver(event)" ondragleave="dzLeave(event)" ondrop="dzDrop(event)">
+            <input type="file" id="file-in" accept=".mp3,.wav,.ogg,.flac,.aac,.m4a" onchange="onFileChg(event)">
+            <div class="dz-icon">⬆</div>
+            <div class="dz-title">Drag & drop your audio file here</div>
+            <div class="dz-sub">or click to browse · MP3 WAV OGG FLAC AAC M4A · Max 50 MB</div>
+          </div>
+        </div>
+
+        <!-- URL panel -->
+        <div class="src-panel" id="panel-url">
+          <div class="server-warn" id="srv-warn">
+            ⚠️ <span>Backend server is <strong>offline</strong>. Start it with <code style="background:var(--bg4);padding:1px 5px;border-radius:4px;font-family:'JetBrains Mono',monospace">node server.js</code> then click "Recheck" in the nav to enable URL downloads.</span>
+          </div>
+          <div class="url-preview" id="url-prev"></div>
+          <div class="field-label">YouTube or SoundCloud URL</div>
+          <div class="input-group">
+            <span class="input-icon">🎵</span>
+            <input class="field-input" type="url" id="url-in" placeholder="https://youtube.com/watch?v=... or soundcloud.com/..." oninput="onUrlInput()">
+          </div>
+        </div>
+
+        <!-- Format — RADIO single select -->
+        <div class="field-label-row">
+          <div class="field-label" style="margin-bottom:0">Output Format</div>
+          <span class="fmt-hint">Select one format to download</span>
+        </div>
+        <div class="fmt-row" id="fmt-row">
+          <div class="fmt-chip on" data-f="mp3" onclick="selectFmt(this)">MP3</div>
+          <div class="fmt-chip" data-f="wav" onclick="selectFmt(this)">WAV</div>
+          <div class="fmt-chip" data-f="ogg" onclick="selectFmt(this)">OGG</div>
+          <div class="fmt-chip" data-f="flac" onclick="selectFmt(this)">FLAC</div>
+          <div class="fmt-chip" data-f="aac" onclick="selectFmt(this)">AAC</div>
+        </div>
+
+        <!-- Filename naming -->
+        <div class="field-label-row" style="margin-bottom:8px">
+          <div class="field-label" style="margin-bottom:0">Filename Prefix</div>
+          <span class="fmt-hint">Tambah di depan nama file</span>
+        </div>
+        <div style="display:flex;gap:8px;align-items:center;margin-bottom:8px">
+          <div class="input-group" style="margin-bottom:0;flex:1">
+            <span class="input-icon" style="font-size:13px">✏</span>
+            <input class="field-input" type="text" id="fn-prefix" value="BMS" maxlength="20" placeholder="BMS" oninput="updateFilenamePreview()" style="padding-top:10px;padding-bottom:10px;font-family:'JetBrains Mono',monospace;font-size:12px">
+          </div>
+          <div style="display:flex;gap:5px;flex-shrink:0">
+            <button onclick="setPrefix('BMS')" class="preset-quick">BMS</button>
+            <button onclick="setPrefix('RBX')" class="preset-quick">RBX</button>
+            <button onclick="setPrefix('')" class="preset-quick">None</button>
+          </div>
+        </div>
+        <div id="fn-preview-box" style="background:var(--bg3);border:1px solid var(--border2);border-radius:10px;padding:10px 14px;margin-bottom:20px;font-family:'JetBrains Mono',monospace;font-size:11px;color:var(--text3);display:flex;align-items:center;gap:8px">
+          <span>📄</span>
+          <span id="fn-preview" style="color:var(--gold2);word-break:break-all">BMS_JudulLagu_rblx_4.3x.mp3</span>
+        </div>
+
+        <!-- Advanced -->
+        <div class="adv-toggle" onclick="toggleAdv()">
+          <div class="adv-toggle-text">⚙ <span id="adv-lbl">Advanced Settings (Speed: 4.3× · Amplify: −2 dB · Max: 350s)</span></div>
+          <div class="adv-chevron" id="adv-chev">▼</div>
+        </div>
+        <div class="adv-panel" id="adv-panel">
+          <div class="adv-inner">
+            <div class="presets">
+              <button class="preset" onclick="applyPreset(this,2.0,-6,400)">Slow <span class="preset-spd">2.0×</span></button>
+              <button class="preset on" onclick="applyPreset(this,4.3,-2,350)">Default <span class="preset-spd">4.3×</span></button>
+              <button class="preset" onclick="applyPreset(this,5.0,-2,300)">Fast <span class="preset-spd">5.0×</span></button>
+              <button class="preset" onclick="applyPreset(this,5.5,-1,280)">Faster <span class="preset-spd">5.5×</span></button>
+              <button class="preset" onclick="applyPreset(this,6.0,0,250)">Ultra <span class="preset-spd">6.0×</span></button>
+            </div>
+            <div class="slider-row">
+              <div class="slider-hd"><span class="slider-lbl">Speed</span><span class="slider-val" id="sv-speed">4.3×</span></div>
+              <input type="range" min="0.5" max="8.0" step="0.1" value="4.3" id="sl-speed" oninput="onSlide('speed')">
+            </div>
+            <div class="slider-row">
+              <div class="slider-hd"><span class="slider-lbl">Amplify (dB)</span><span class="slider-val" id="sv-amp">−2 dB</span></div>
+              <input type="range" min="-20" max="10" step="1" value="-2" id="sl-amp" oninput="onSlide('amp')">
+            </div>
+            <div class="slider-row">
+              <div class="slider-hd"><span class="slider-lbl">Max Duration (seconds)</span><span class="slider-val" id="sv-dur">350s</span></div>
+              <input type="range" min="30" max="600" step="10" value="350" id="sl-dur" oninput="onSlide('dur')">
+            </div>
+            <div class="adv-tip"><span>💡 Roblox Tip:</span> Default 4.3× speed prevents distortion & clipping in-game. Higher speed = higher pitched audio in Roblox Studio.</div>
+          </div>
+        </div>
+
+        <button class="cvt-btn" id="cvt-btn" onclick="doConvert()">⚡ Convert & Download</button>
+
+        <div class="progress-wrap" id="prog-wrap">
+          <div class="progress-track"><div class="progress-fill" id="prog-fill"></div></div>
+          <div class="progress-label" id="prog-lbl">Processing…</div>
+        </div>
+      </div>
+    </div>
+
+    <!-- RIGHT -->
+    <div class="right-stack">
+      <!-- Server Config -->
+      <div>
+        <div class="sec-head">
+          <div class="sec-title">Backend Server</div>
+          <div class="sec-sub">Required for YouTube / SoundCloud URLs</div>
+        </div>
+        <div class="card">
+          <div class="server-card">
+            <div class="server-card-title">🖥 Server URL</div>
+            <div class="server-url-row">
+              <input class="field-input" type="text" id="srv-url-input" value="http://localhost:3001" placeholder="http://localhost:3001">
+              <button onclick="checkServer()">Recheck</button>
+            </div>
+            <div style="margin-top:10px;font-size:11px;color:var(--text3);line-height:1.7">
+              Start local server: <code style="color:var(--cyan);font-family:'JetBrains Mono',monospace">node server.js</code><br>
+              Or deploy to Railway / Render / VPS for remote use.
+            </div>
+          </div>
+          <div class="howto-box">
+            <div class="howto-title">ℹ How to Run the Backend</div>
+            <ol class="howto-steps">
+              <li>Download <strong>server.js</strong> from the files below</li>
+              <li>Install Node.js (v16+) if not already</li>
+              <li>Run: <code style="color:var(--cyan);font-family:'JetBrains Mono',monospace">npm install express cors</code></li>
+              <li>Make sure yt-dlp & ffmpeg are installed</li>
+              <li>Run: <code style="color:var(--cyan);font-family:'JetBrains Mono',monospace">node server.js</code></li>
+              <li>Click "Recheck" in nav — dot turns green ✅</li>
+            </ol>
+          </div>
+        </div>
+      </div>
+
+      <!-- Roblox Account -->
+      <div>
+        <div class="sec-head">
+          <div class="sec-title">Roblox Account</div>
+          <div class="sec-sub">Link your creator account</div>
+        </div>
+        <div class="card">
+          <a href="https://create.roblox.com/credentials" target="_blank" class="creator-link">🔗 Create API Key on Roblox Creator Hub ↗</a>
+          <div class="tabs">
+            <button class="tab on" onclick="switchTab(this,'personal')">👤 Personal</button>
+            <button class="tab" onclick="switchTab(this,'group')">👥 Group</button>
+          </div>
+          <div class="field-label">Roblox User ID</div>
+          <div class="input-group">
+            <span class="input-icon">#</span>
+            <input class="field-input" type="text" id="rbx-uid" placeholder="e.g. 9217554647">
+          </div>
+          <div class="field-label">API Key</div>
+          <div style="font-size:11px;color:var(--text3);margin-bottom:8px;margin-top:-6px;">Leave empty to keep existing key</div>
+          <div class="input-group">
+            <span class="input-icon">🔑</span>
+            <input class="field-input" type="password" id="rbx-key" placeholder="API Key">
+          </div>
+          <div class="chk-row">
+            <input type="checkbox" id="secure-chk" checked>
+            <label class="chk-text" for="secure-chk">🔒 Your API key is stored only in your browser's local storage. Never sent to any server.</label>
+          </div>
+          <button class="save-btn" onclick="saveRoblox()">Save Settings</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="history-section">
+    <div class="sec-head">
+      <div class="sec-title">Conversion History</div>
+      <div class="sec-sub">Your converted files — auto-downloaded after conversion</div>
+    </div>
+    <div id="hist-list">
+      <div class="empty-state" id="empty-st">
+        <span class="empty-icon">🎵</span>
+        <div class="empty-title">No conversions yet</div>
+        <div class="empty-sub">Upload a file or paste a URL and click Convert to get started.</div>
+      </div>
+    </div>
+  </div>
+</main>
+
+<div class="toast" id="toast-el"></div>
+
+<script>
+/* ── CANVAS BG ── */
+(function(){
+  const canvas=document.getElementById('bg-canvas');
+  const ctx=canvas.getContext('2d');
+  let W,H;
+  function resize(){W=canvas.width=window.innerWidth;H=canvas.height=window.innerHeight;}
+  window.addEventListener('resize',resize);resize();
+  const COLORS=['rgba(212,168,67,','rgba(200,105,122,','rgba(72,201,176,','rgba(200,208,220,'];
+  const particles=Array.from({length:80},()=>({
+    x:Math.random()*window.innerWidth,y:Math.random()*window.innerHeight,
+    r:Math.random()*1.5+0.3,vx:(Math.random()-.5)*.25,vy:(Math.random()-.5)*.25,
+    color:COLORS[Math.floor(Math.random()*COLORS.length)],alpha:Math.random()*.5+.1,
+    pulse:Math.random()*Math.PI*2,pulseSpeed:Math.random()*.01+.005
+  }));
+  let shooters=[];
+  function addShooter(){shooters.push({x:Math.random()*W*.6,y:Math.random()*H*.3,vx:Math.random()*3+2,vy:Math.random()*1.5+.5,life:1.0,len:Math.random()*80+40,color:Math.random()>.5?'212,168,67':'200,105,122'});}
+  setInterval(addShooter,3200);
+  const orbs=[{x:.1,y:.2,r:300,color:'rgba(212,168,67,0.025)',vx:.0001,vy:.00008},{x:.85,y:.7,r:350,color:'rgba(200,105,122,0.02)',vx:-.00009,vy:.00007},{x:.5,y:.5,r:250,color:'rgba(72,201,176,0.015)',vx:.00007,vy:-.0001}];
+  function draw(){
+    ctx.clearRect(0,0,W,H);
+    orbs.forEach(o=>{o.x+=o.vx;o.y+=o.vy;if(o.x<-.2||o.x>1.2)o.vx*=-1;if(o.y<-.2||o.y>1.2)o.vy*=-1;const g=ctx.createRadialGradient(o.x*W,o.y*H,0,o.x*W,o.y*H,o.r);g.addColorStop(0,o.color);g.addColorStop(1,'transparent');ctx.fillStyle=g;ctx.beginPath();ctx.arc(o.x*W,o.y*H,o.r,0,Math.PI*2);ctx.fill();});
+    ctx.strokeStyle='rgba(255,255,255,0.012)';ctx.lineWidth=.5;
+    for(let x=0;x<W;x+=90){ctx.beginPath();ctx.moveTo(x,0);ctx.lineTo(x,H);ctx.stroke();}
+    for(let y=0;y<H;y+=90){ctx.beginPath();ctx.moveTo(0,y);ctx.lineTo(W,y);ctx.stroke();}
+    particles.forEach(p=>{p.x+=p.vx;p.y+=p.vy;p.pulse+=p.pulseSpeed;if(p.x<0)p.x=W;if(p.x>W)p.x=0;if(p.y<0)p.y=H;if(p.y>H)p.y=0;const a=p.alpha*(.7+.3*Math.sin(p.pulse));ctx.fillStyle=p.color+a+')';ctx.beginPath();ctx.arc(p.x,p.y,p.r,0,Math.PI*2);ctx.fill();});
+    for(let i=0;i<particles.length;i++)for(let j=i+1;j<particles.length;j++){const dx=particles[i].x-particles[j].x,dy=particles[i].y-particles[j].y,d=Math.sqrt(dx*dx+dy*dy);if(d<110){const a=(1-d/110)*.06;ctx.strokeStyle=`rgba(212,168,67,${a})`;ctx.lineWidth=.5;ctx.beginPath();ctx.moveTo(particles[i].x,particles[i].y);ctx.lineTo(particles[j].x,particles[j].y);ctx.stroke();}}
+    shooters=shooters.filter(s=>s.life>0);
+    shooters.forEach(s=>{s.x+=s.vx;s.y+=s.vy;s.life-=.018;const g=ctx.createLinearGradient(s.x-s.vx*s.len,s.y-s.vy*s.len,s.x,s.y);g.addColorStop(0,`rgba(${s.color},0)`);g.addColorStop(1,`rgba(${s.color},${s.life*.8})`);ctx.strokeStyle=g;ctx.lineWidth=1.2;ctx.beginPath();ctx.moveTo(s.x-s.vx*s.len,s.y-s.vy*s.len);ctx.lineTo(s.x,s.y);ctx.stroke();});
+    requestAnimationFrame(draw);
+  }
+  draw();
+})();
+
+/* ── STATE ── */
+const S={
+  total:0,convs:[],fmt:'mp3',prefix:'BMS',
+  file:null,src:'file',
+  speed:4.3,amp:-2,dur:350,
+  advOpen:false,busy:false,
+  serverOnline:false,
+  serverUrl: window.location.origin === 'null' ? 'http://localhost:3001' : window.location.origin
+};
+try{const r=localStorage.getItem('bms4');if(r){const d=JSON.parse(r);S.convs=d.convs||[];S.total=d.total||0;}}catch(e){}
+try{const r=localStorage.getItem('bms4_srv');if(r)S.serverUrl=r;}catch(e){}
+// Auto-detect: if running on real domain, default to same origin
+if(S.serverUrl==='http://localhost:3001' && window.location.hostname !== 'localhost' && window.location.hostname !== '127.0.0.1'){
+  S.serverUrl=window.location.origin;
+}
+
+/* Restore Roblox */
+try{const rs=localStorage.getItem('bms3_rbx');if(rs){const d=JSON.parse(rs);document.getElementById('rbx-uid').value=d.uid||'';if(d.uid){document.getElementById('rbx-status').textContent=d.uid;document.getElementById('rbx-badge').textContent='✓ Linked';document.getElementById('rbx-badge').className='tag-badge tag-green';}}}catch(e){}
+
+function persist(){try{localStorage.setItem('bms4',JSON.stringify({convs:S.convs.map(c=>({...c,wavBlobUrl:undefined,wavBlob:undefined})),total:S.total}));}catch(e){}}
+
+window.onload=()=>{
+  document.getElementById('srv-url-input').value=S.serverUrl;
+  syncStats();renderHistory();checkServer();
+};
+
+/* ── LANG ── */
+function setLang(l){document.getElementById('btn-id').classList.toggle('active',l==='ID');document.getElementById('btn-en').classList.toggle('active',l==='EN');}
+
+/* ── SERVER CHECK ── */
+async function checkServer(){
+  const url=document.getElementById('srv-url-input').value.trim()||'http://localhost:3001';
+  S.serverUrl=url;
+  try{localStorage.setItem('bms4_srv',url);}catch(e){}
+  const dot=document.getElementById('srv-dot');
+  const lbl=document.getElementById('srv-label');
+  dot.className='srv-dot';lbl.textContent='Checking…';
+  try{
+    const r=await fetch(url+'/api/health',{signal:AbortSignal.timeout(3000)});
+    const d=await r.json();
+    if(d.ok){
+      S.serverOnline=true;dot.className='srv-dot ok';lbl.textContent='Server Online';
+      document.getElementById('srv-warn').classList.remove('show');
+      document.getElementById('srv-badge-tab').style.display='none';
+    } else throw new Error();
+  }catch{
+    S.serverOnline=false;dot.className='srv-dot err';lbl.textContent='Server Offline';
+    document.getElementById('srv-warn').classList.add('show');
+    document.getElementById('srv-badge-tab').classList.add('offline');
+  }
+}
+
+/* ── SOURCE TABS ── */
+function switchSrc(src){
+  S.src=src;
+  document.getElementById('tab-file').classList.toggle('on',src==='file');
+  document.getElementById('tab-url').classList.toggle('on',src==='url');
+  document.getElementById('panel-file').classList.toggle('show',src==='file');
+  document.getElementById('panel-url').classList.toggle('show',src==='url');
+  if(src==='url'&&!S.serverOnline){
+    document.getElementById('srv-warn').classList.add('show');
+  }
+}
+
+/* ── URL PREVIEW ── */
+let urlDebounce=null;
+function onUrlInput(){
+  clearTimeout(urlDebounce);
+  const url=document.getElementById('url-in').value.trim();
+  if(!url){document.getElementById('url-prev').classList.remove('show');return;}
+  if(!S.serverOnline)return;
+  urlDebounce=setTimeout(()=>fetchUrlInfo(url),800);
+}
+
+async function fetchUrlInfo(url){
+  const prev=document.getElementById('url-prev');
+  prev.innerHTML='<div class="up-fetching">⏳ Fetching info…</div>';
+  prev.classList.add('show');
+  try{
+    const r=await fetch(`${S.serverUrl}/api/info?url=${encodeURIComponent(url)}`);
+    const d=await r.json();
+    if(d.error){prev.classList.remove('show');return;}
+    const dur=d.duration?`${Math.floor(d.duration/60)}:${String(d.duration%60).padStart(2,'0')}`:'';
+    prev.innerHTML=`
+      ${d.thumbnail?`<img class="up-thumb" src="${esc(d.thumbnail)}" onerror="this.style.display='none'">`:''}
+      <div style="flex:1;min-width:0">
+        <div class="up-title">${esc(d.title)}</div>
+        <div class="up-meta">${esc(d.uploader||'')}${dur?' · '+dur:''}</div>
+      </div>`;
+    prev.classList.add('show');
+  }catch{prev.classList.remove('show');}
+}
+
+/* ── STATS ── */
+function syncStats(){
+  document.getElementById('stat-total').textContent=S.total;
+  const now=new Date();
+  const m=S.convs.filter(c=>{const d=new Date(c.ts);return d.getMonth()===now.getMonth()&&d.getFullYear()===now.getFullYear();}).length;
+  document.getElementById('stat-monthly').textContent=m+' this month';
+}
+
+/* ── FILE ── */
+function onFileChg(e){if(e.target.files[0])setFile(e.target.files[0]);}
+function setFile(f){
+  if(f.size>50*1024*1024){toast('❌ File too large! Max 50 MB.','err');return;}
+  S.file=f;
+  document.getElementById('fp-name').textContent=f.name;
+  document.getElementById('fp-size').textContent=fmtBytes(f.size);
+  document.getElementById('fp').classList.add('show');
+  document.getElementById('dz').style.display='none';
+  toast('✅ File loaded: '+f.name,'ok');
+}
+function clearFile(){
+  S.file=null;
+  document.getElementById('file-in').value='';
+  document.getElementById('fp').classList.remove('show');
+  document.getElementById('dz').style.display='block';
+}
+function fmtBytes(b){if(b<1024)return b+' B';if(b<1024*1024)return (b/1024).toFixed(1)+' KB';return (b/1048576).toFixed(2)+' MB';}
+function dzOver(e){e.preventDefault();document.getElementById('dz').classList.add('drag-over');}
+function dzLeave(){document.getElementById('dz').classList.remove('drag-over');}
+function dzDrop(e){e.preventDefault();document.getElementById('dz').classList.remove('drag-over');if(e.dataTransfer.files[0])setFile(e.dataTransfer.files[0]);}
+
+/* ── FORMAT (single select, radio) ── */
+function selectFmt(el){
+  document.querySelectorAll('.fmt-chip').forEach(c=>c.classList.remove('on'));
+  el.classList.add('on');
+  S.fmt=el.dataset.f;
+  updateFilenamePreview();
+}
+
+/* ── ADVANCED ── */
+function toggleAdv(){S.advOpen=!S.advOpen;document.getElementById('adv-panel').classList.toggle('open',S.advOpen);document.getElementById('adv-chev').classList.toggle('open',S.advOpen);}
+function onSlide(t){
+  if(t==='speed'){S.speed=parseFloat(document.getElementById('sl-speed').value);document.getElementById('sv-speed').textContent=S.speed.toFixed(1)+'×';}
+  else if(t==='amp'){S.amp=parseInt(document.getElementById('sl-amp').value);document.getElementById('sv-amp').textContent=(S.amp>=0?'+':'')+S.amp+' dB';}
+  else{S.dur=parseInt(document.getElementById('sl-dur').value);document.getElementById('sv-dur').textContent=S.dur+'s';}
+  updAdvLbl();document.querySelectorAll('.preset').forEach(b=>b.classList.remove('on'));
+}
+function updAdvLbl(){document.getElementById('adv-lbl').textContent=`Advanced Settings (Speed: ${S.speed.toFixed(1)}× · Amplify: ${S.amp} dB · Max: ${S.dur}s)`;}
+function applyPreset(el,sp,am,du){
+  S.speed=sp;S.amp=am;S.dur=du;
+  document.getElementById('sl-speed').value=sp;document.getElementById('sl-amp').value=am;document.getElementById('sl-dur').value=du;
+  document.getElementById('sv-speed').textContent=sp.toFixed(1)+'×';
+  document.getElementById('sv-amp').textContent=(am>=0?'+':'')+am+' dB';
+  document.getElementById('sv-dur').textContent=du+'s';
+  updAdvLbl();document.querySelectorAll('.preset').forEach(b=>b.classList.remove('on'));el.classList.add('on');
+}
+
+/* ── PROGRESS ── */
+function setProgress(pct,lbl){
+  document.getElementById('prog-fill').style.width=pct+'%';
+  document.getElementById('prog-lbl').textContent=lbl;
+}
+
+/* ══════════════════════════════════
+   CONVERT — auto-download on finish
+══════════════════════════════════ */
+async function doConvert(){
+  if(S.busy)return;
+
+  // Validate input
+  if(S.src==='file'&&!S.file){toast('⚠ Upload a file first.','err');return;}
+  if(S.src==='url'){
+    const url=document.getElementById('url-in').value.trim();
+    if(!url){toast('⚠ Paste a YouTube or SoundCloud URL.','err');return;}
+    if(!S.serverOnline){toast('❌ Backend server is offline. Start server.js first.','err');return;}
+  }
+
+  S.busy=true;
+  const btn=document.getElementById('cvt-btn');
+  btn.disabled=true;btn.textContent='⏳ Processing…';
+  const pw=document.getElementById('prog-wrap');
+  pw.classList.add('show');
+  setProgress(5,'Initializing…');
+
+  try{
+    if(S.src==='file'){
+      await convertLocalFile();
+    } else {
+      await convertFromUrl();
+    }
+  }catch(err){
+    console.error(err);
+    btn.disabled=false;btn.textContent='⚡ Convert & Download';
+    pw.classList.remove('show');
+    toast('❌ Error: '+err.message,'err');
+  }
+  S.busy=false;
+}
+
+/* ── Local file conversion (Web Audio API → WAV → auto-download) ── */
+async function convertLocalFile(){
+  const btn=document.getElementById('cvt-btn');
+  setProgress(15,'Reading file…');
+  const arrayBuf=await readFileAsArrayBuffer(S.file);
+  setProgress(30,'Decoding audio…');
+  const audioCtx=new (window.AudioContext||window.webkitAudioContext)();
+  const decoded=await audioCtx.decodeAudioData(arrayBuf.slice(0));
+  await audioCtx.close();
+  setProgress(50,'Applying speed & effects…');
+  const maxSamples=Math.min(decoded.length,Math.floor(S.dur*decoded.sampleRate));
+  const outLength=Math.floor(maxSamples/S.speed);
+  const offCtx=new OfflineAudioContext(decoded.numberOfChannels,outLength,decoded.sampleRate);
+  const src=offCtx.createBufferSource();
+  const trimBuf=offCtx.createBuffer(decoded.numberOfChannels,maxSamples,decoded.sampleRate);
+  for(let ch=0;ch<decoded.numberOfChannels;ch++){
+    const s=decoded.getChannelData(ch);const d=trimBuf.getChannelData(ch);d.set(s.subarray(0,maxSamples));
+  }
+  src.buffer=trimBuf;src.playbackRate.value=S.speed;
+  const gainNode=offCtx.createGain();gainNode.gain.value=Math.pow(10,S.amp/20);
+  src.connect(gainNode);gainNode.connect(offCtx.destination);src.start(0);
+  setProgress(70,'Rendering audio…');
+  const rendered=await offCtx.startRendering();
+  setProgress(88,'Encoding…');
+  const wavBlob=audioBufferToWav(rendered);
+  setProgress(98,'Downloading…');
+
+  const baseName=(S.file.name.replace(/\.[^.]+$/,'')||'converted');
+  const normalSpeed=(1/S.speed).toFixed(3);
+  const blobUrl=URL.createObjectURL(wavBlob);
+
+  // AUTO-DOWNLOAD immediately
+  triggerDownload(blobUrl, buildFilename(baseName, S.speed, S.fmt));
+
+  const c={id:Date.now(),ts:new Date().toISOString(),name:baseName,fmt:S.fmt,speed:S.speed,amp:S.amp,dur:S.dur,normalSpeed,wavBlobUrl:blobUrl,wavBlob,src:'upload'};
+  S.convs.unshift(c);S.total++;persist();syncStats();renderHistory();
+
+  finishConvert();
+  toast('✅ Done! File downloading now.','ok');
+}
+
+/* ── URL conversion via backend ── */
+async function convertFromUrl(){
+  const url=document.getElementById('url-in').value.trim();
+  const btn=document.getElementById('cvt-btn');
+  setProgress(10,'Sending to server…');
+
+  const resp=await fetch(`${S.serverUrl}/api/convert-url`,{
+    method:'POST',
+    headers:{'Content-Type':'application/json'},
+    body:JSON.stringify({url,format:S.fmt,speed:S.speed,amp:S.amp,dur:S.dur})
+  });
+
+  if(!resp.ok){
+    let msg='Server error';
+    try{const d=await resp.json();msg=d.error||msg;}catch{}
+    throw new Error(msg);
+  }
+
+  setProgress(60,'Downloading from server…');
+  const blob=await resp.blob();
+  setProgress(92,'Preparing download…');
+
+  const title=decodeURIComponent(resp.headers.get('X-Title')||'audio');
+  const normalSpeed=resp.headers.get('X-Normal-Speed')||(1/S.speed).toFixed(3);
+  const blobUrl=URL.createObjectURL(blob);
+  // AUTO-DOWNLOAD
+  triggerDownload(blobUrl, buildFilename(title, S.speed, S.fmt));
+
+  const c={id:Date.now(),ts:new Date().toISOString(),name:title,fmt:S.fmt,speed:S.speed,amp:S.amp,dur:S.dur,normalSpeed,wavBlobUrl:blobUrl,wavBlob:blob,src:'url'};
+  S.convs.unshift(c);S.total++;persist();syncStats();renderHistory();
+
+  finishConvert();
+  toast('✅ Done! File downloading now.','ok');
+}
+
+function triggerDownload(blobUrl, filename){
+  const a=document.createElement('a');
+  a.href=blobUrl;a.download=filename;
+  document.body.appendChild(a);a.click();
+  document.body.removeChild(a);
+}
+
+function finishConvert(){
+  const btn=document.getElementById('cvt-btn');
+  setProgress(100,'Done!');
+  setTimeout(()=>{document.getElementById('prog-wrap').classList.remove('show');setProgress(0,'Processing…');},900);
+  btn.disabled=false;btn.textContent='⚡ Convert & Download';
+}
+
+function readFileAsArrayBuffer(file){
+  return new Promise((res,rej)=>{const fr=new FileReader();fr.onload=e=>res(e.target.result);fr.onerror=()=>rej(new Error('File read failed'));fr.readAsArrayBuffer(file);});
+}
+
+function audioBufferToWav(buffer){
+  const nc=buffer.numberOfChannels,sr=buffer.sampleRate,ns=buffer.length;
+  const bps=2,ba=nc*bps,br=sr*ba,ds=ns*ba,ts=44+ds;
+  const ab=new ArrayBuffer(ts);const dv=new DataView(ab);let o=0;
+  const ws=s=>{for(let i=0;i<s.length;i++)dv.setUint8(o++,s.charCodeAt(i));};
+  const w16=v=>{dv.setUint16(o,v,true);o+=2;};const w32=v=>{dv.setUint32(o,v,true);o+=4;};
+  ws('RIFF');w32(36+ds);ws('WAVE');ws('fmt ');w32(16);w16(1);w16(nc);w32(sr);w32(br);w16(ba);w16(16);ws('data');w32(ds);
+  const ch=[];for(let c=0;c<nc;c++)ch.push(buffer.getChannelData(c));
+  for(let i=0;i<ns;i++)for(let c=0;c<nc;c++){const s=Math.max(-1,Math.min(1,ch[c][i]));dv.setInt16(o,s<0?s*0x8000:s*0x7FFF,true);o+=2;}
+  return new Blob([ab],{type:'audio/wav'});
+}
+
+/* ── RE-DOWNLOAD from history ── */
+function dlAgain(id){
+  const c=S.convs.find(x=>x.id===id);
+  if(!c){toast('❌ Not found.','err');return;}
+  if(!c.wavBlobUrl){toast('⚠ File expired. Please convert again.','err');return;}
+  triggerDownload(c.wavBlobUrl, buildFilename(c.name, c.speed, c.fmt));
+  toast('⬇ Re-downloading…','ok');
+}
+
+function copyInfo(id){
+  const c=S.convs.find(x=>x.id===id);if(!c)return;
+  const txt=`[BlackMamer Studio]\nFile: ${c.name}\nFormat: ${c.fmt.toUpperCase()}\nSpeed: ${c.speed}×\nAmplify: ${c.amp} dB\nMax Duration: ${c.dur}s\nIn-game normal speed: ${c.normalSpeed}\nConverted: ${new Date(c.ts).toLocaleString()}`;
+  navigator.clipboard.writeText(txt).then(()=>toast('📋 Info copied!','ok')).catch(()=>toast('❌ Copy failed.','err'));
+}
+
+function delConv(id){
+  const c=S.convs.find(x=>x.id===id);
+  if(c&&c.wavBlobUrl)URL.revokeObjectURL(c.wavBlobUrl);
+  S.convs=S.convs.filter(c=>c.id!==id);persist();renderHistory();toast('🗑 Deleted.','info');
+}
+
+function sanitizeName(n){return String(n).replace(/[^\w\s\-]/g,'').replace(/\s+/g,'_').trim().slice(0,80)||'audio';}
+function buildFilename(title,speed,fmt){
+  const safe=sanitizeName(title);
+  const pfx=S.prefix?S.prefix+'_':'';
+  return `${pfx}${safe}_rblx.${fmt}`;
+}
+function setPrefix(p){
+  S.prefix=p;
+  document.getElementById('fn-prefix').value=p;
+  updateFilenamePreview();
+}
+function updateFilenamePreview(){
+  const pfx=document.getElementById('fn-prefix').value.trim();
+  S.prefix=pfx;
+  const safe=sanitizeName(pfx||'')+(pfx?'_':'')+sanitizeName('JudulLagu');
+  document.getElementById('fn-preview').textContent=buildFilename('JudulLagu',S.speed,S.fmt);
+}
+
+/* ── HISTORY ── */
+function renderHistory(){
+  const list=document.getElementById('hist-list');
+  list.querySelectorAll('.history-card').forEach(el=>el.remove());
+  const empty=document.getElementById('empty-st');
+  if(S.convs.length===0){empty.style.display='block';return;}
+  empty.style.display='none';
+  S.convs.forEach(c=>{
+    const hasBlob=!!c.wavBlobUrl;
+    const div=document.createElement('div');
+    div.className='history-card';
+    div.innerHTML=`
+      <button class="del-btn" onclick="delConv(${c.id})">🗑</button>
+      <div class="hc-badges">
+        <span class="badge bdg-ok">Converted</span>
+        <span class="badge ${hasBlob?'bdg-live':'bdg-src'}">${hasBlob?'Available':'Session ended'}</span>
+        <span class="badge bdg-src">${esc(c.src==='url'?'🔗 URL':'📤 Upload')}</span>
+        <span class="badge bdg-src">${esc((c.fmt||'wav').toUpperCase())}</span>
+      </div>
+      <div class="hc-title">${esc(c.name)}</div>
+      <div class="hc-meta">
+        <div class="hc-meta-item">Speed: <span>${c.speed.toFixed(1)}×</span></div>
+        <div class="hc-meta-item">Amplify: <span>${c.amp} dB</span></div>
+        <div class="hc-meta-item">Max: <span>${c.dur}s</span></div>
+        <div class="hc-meta-item">Date: <span>${new Date(c.ts).toLocaleString()}</span></div>
+      </div>
+      <div class="ingame-badge">🎮 In-game normal speed: <strong>${c.normalSpeed}</strong></div>
+      ${!hasBlob?'<div style="font-size:11px;color:var(--text3);margin-bottom:10px;">⚠ File no longer in memory — convert again to re-download.</div>':''}
+      <div class="dl-actions">
+        ${hasBlob?`<button class="dl-btn primary" onclick="dlAgain(${c.id})">⬇ Download .${esc(c.fmt||'wav').toUpperCase()}</button>`:''}
+        <button class="dl-btn" onclick="copyInfo(${c.id})">📋 Copy Info</button>
+      </div>`;
+    list.appendChild(div);
+  });
+}
+
+/* ── ROBLOX ── */
+function switchTab(el){document.querySelectorAll('.tab').forEach(b=>b.classList.remove('on'));el.classList.add('on');}
+function saveRoblox(){
+  const uid=document.getElementById('rbx-uid').value.trim();
+  if(!uid){toast('⚠ Enter your Roblox User ID.','err');return;}
+  try{localStorage.setItem('bms3_rbx',JSON.stringify({uid}));}catch(e){}
+  document.getElementById('rbx-status').textContent=uid;
+  document.getElementById('rbx-badge').textContent='✓ Linked';
+  document.getElementById('rbx-badge').className='tag-badge tag-green';
+  document.getElementById('rbx-key').value='';
+  toast('✅ Roblox account saved.','ok');
+}
+
+/* ── TOAST ── */
+function toast(msg,type){
+  const el=document.getElementById('toast-el');el.textContent=msg;el.className='toast show '+(type||'');
+  clearTimeout(window._toastT);window._toastT=setTimeout(()=>el.classList.remove('show'),3600);
+}
+function esc(s){return String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');}
+</script>
+</body>
+</html>
